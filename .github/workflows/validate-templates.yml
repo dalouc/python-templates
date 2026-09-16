@@ -1,0 +1,87 @@
+# Runs every template's own checks, against the template itself.
+#
+# Note that the workflows shipped *inside* templates/*/.github/ are inert here:
+# GitHub only executes workflows found in the repository root's .github
+# directory. This job is what keeps them, and the configuration they exercise,
+# from rotting.
+name: Validate templates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Monthly, to catch breakage caused by new tool releases rather than by a
+    # change in this repository.
+    - cron: "0 6 1 * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  template:
+    name: ${{ matrix.template }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { template: basic-src, tests: false, packaged: false }
+          - { template: basic-flat, tests: false, packaged: false }
+          - { template: testing-src, tests: true, packaged: false }
+          - { template: packaged-src, tests: true, packaged: true }
+    defaults:
+      run:
+        working-directory: templates/${{ matrix.template }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: templates/${{ matrix.template }}/pyproject.toml
+      - name: Install dependencies
+        run: python -m pip install ${{ matrix.packaged && '--editable .' || '' }} --group dev
+      - name: Ruff (lint)
+        run: ruff check --output-format=github .
+      - name: Ruff (format)
+        run: ruff format --check --diff .
+      - name: Pyright
+        run: pyright
+      - name: Tests and coverage
+        if: matrix.tests
+        run: |
+          coverage run -m pytest
+          coverage report
+      - name: Build and check the distribution
+        if: matrix.packaged
+        run: |
+          python -m build
+          python -m twine check --strict dist/*
+
+  shared-config:
+    name: Shared configuration is in sync
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Files that must be byte-identical in every template
+        run: |
+          for file in .gitignore .pre-commit-config.yaml; do
+            for template in basic-flat testing-src packaged-src; do
+              diff -u "templates/basic-src/$file" "templates/$template/$file"
+            done
+          done
+      - name: The Ruff block must be identical in every template
+        run: |
+          extract() {
+            sed -n '/^\[tool\.ruff\]$/,/^\[tool\.pyright\]$/p' "$1" | grep -v '^src = '
+          }
+          extract templates/basic-src/pyproject.toml > /tmp/reference
+          for template in basic-flat testing-src packaged-src; do
+            extract "templates/$template/pyproject.toml" | diff -u /tmp/reference -
+          done
