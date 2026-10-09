@@ -45,6 +45,12 @@ jobs:
           python-version: "3.14"
           cache: pip
           cache-dependency-path: templates/${{ matrix.template }}/pyproject.toml
+      # Hook environments are slow to build and change only when the config
+      # does, so key the cache on that file.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-3.14-${{ hashFiles(format('templates/{0}/.pre-commit-config.yaml', matrix.template)) }}
       - name: Install dependencies
         run: python -m pip install ${{ matrix.packaged && '--editable .' || '' }} --group dev
       - name: Ruff (lint)
@@ -63,6 +69,18 @@ jobs:
         run: |
           python -m build
           python -m twine check --strict dist/*
+      # The template's own `hygiene` job runs pre-commit, which resolves
+      # `--all-files` from the git top level — this repository's root, not the
+      # template directory. Copying the template into a throwaway repository is
+      # what makes the hooks see the file set a user's clone would.
+      - name: File hygiene
+        working-directory: ${{ runner.temp }}
+        run: |
+          cp -R "$GITHUB_WORKSPACE/templates/${{ matrix.template }}" hygiene
+          git -C hygiene init -q
+          git -C hygiene add -A
+          cd hygiene
+          SKIP=ruff-check,ruff-format,pyright pre-commit run --all-files
 
   shared-config:
     name: Shared configuration is in sync

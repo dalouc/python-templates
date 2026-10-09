@@ -9,12 +9,12 @@ installed — if you need a test suite, start from `testing-src` instead.
 
 ## What is included
 
-| Tool               | Role                                       | Configured in             |
-| ------------------ | ------------------------------------------ | ------------------------- |
-| **Ruff**           | Linting **and** formatting                 | `pyproject.toml`          |
-| **Pyright**        | Static type checking, strict               | `pyproject.toml`          |
-| **pre-commit**     | Runs the above on every commit             | `.pre-commit-config.yaml` |
-| **GitHub Actions** | Runs the same checks on push and PR        | `.github/workflows/ci.yml`|
+| Tool               | Role                                      | Configured in              |
+| ------------------ | ----------------------------------------- | -------------------------- |
+| **Ruff**           | Linting **and** formatting                | `pyproject.toml`           |
+| **Pyright**        | Static type checking, strict              | `pyproject.toml`           |
+| **pre-commit**     | Runs the above on every commit            | `.pre-commit-config.yaml`  |
+| **GitHub Actions** | The same checks, plus hygiene, on push/PR | `.github/workflows/ci.yml` |
 
 ## Getting started
 
@@ -28,6 +28,22 @@ pre-commit install
 `pre-commit install` is what makes the hooks run on `git commit`. The Pyright
 hook uses the interpreter on your `PATH`, so keep the virtualenv activated
 while you work.
+
+## Dependency groups
+
+`pyproject.toml` declares one [PEP 735](https://peps.python.org/pep-0735/)
+dependency group per CI job, so each job installs only the tools it runs
+instead of the whole toolchain:
+
+| Group       | Contents         | CI job          |
+| ----------- | ---------------- | --------------- |
+| `lint`      | Ruff             | Lint and format |
+| `typecheck` | Pyright          | Type check      |
+| `hygiene`   | pre-commit       | File hygiene    |
+| `dev`       | all of the above | —               |
+
+`dev` includes all of the others, so `python -m pip install --group dev` stays
+the one command you need locally.
 
 ## Layout
 
@@ -53,15 +69,15 @@ PYTHONPATH=src python -m my_package
 
 ## Everyday commands
 
-| Task                | Command                    |
-| ------------------- | -------------------------- |
-| Lint                | `ruff check .`             |
-| Lint and autofix    | `ruff check --fix .`       |
-| Format              | `ruff format .`            |
-| Check formatting    | `ruff format --check .`    |
-| Type-check          | `pyright`                  |
-| Run every hook      | `pre-commit run --all-files` |
-| Update hook pins    | `pre-commit autoupdate`    |
+| Task             | Command                      |
+| ---------------- | ---------------------------- |
+| Lint             | `ruff check .`               |
+| Lint and autofix | `ruff check --fix .`         |
+| Format           | `ruff format .`              |
+| Check formatting | `ruff format --check .`      |
+| Type-check       | `pyright`                    |
+| Run every hook   | `pre-commit run --all-files` |
+| Update hook pins | `pre-commit autoupdate`      |
 
 ## Renaming the package
 

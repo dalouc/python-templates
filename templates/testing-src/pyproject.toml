@@ -1,15 +1,29 @@
 # This project is not a distributable package, so it needs neither a [project]
 # nor a [build-system] table: pyproject.toml is used purely for tool
-# configuration and for the development dependency group below.
+# configuration and for the dependency groups below.
 # Install everything with:  python -m pip install --group dev
 
+# One group per CI job, so each job installs only the tools it actually runs
+# instead of the whole toolchain. `dev` is the union of them all: that is the
+# one you want in a local virtualenv.
 [dependency-groups]
-dev = [
+lint = ["ruff>=0.16.7"]
+test = [
     "coverage>=7.16",
-    "pre-commit>=4.6",
-    "pyright>=1.1.414",
     "pytest>=9.1",
-    "ruff>=0.16.7",
+]
+# Pyright type-checks `tests/` as well as `src/`, so it needs to see the test
+# dependencies to resolve their imports.
+typecheck = [
+    "pyright>=1.1.414",
+    { include-group = "test" },
+]
+hygiene = ["pre-commit>=4.6"]
+dev = [
+    { include-group = "hygiene" },
+    { include-group = "lint" },
+    { include-group = "test" },
+    { include-group = "typecheck" },
 ]
 
 # --------------------------------------------------------------------------- #

@@ -3,9 +3,9 @@
 Ready-to-use starting points for Python projects. Every template is a complete,
 working project: copy one out, rename the package, and start writing code.
 
-All four are verified in CI — linted, formatted, type-checked, tested and (where
-relevant) built — so what you copy is known to work rather than known to have
-worked once.
+All four are verified in CI — linted, formatted, type-checked, hygiene-checked,
+tested and (where relevant) built — so what you copy is known to work rather
+than known to have worked once.
 
 ## The templates
 
@@ -71,6 +71,14 @@ Each template's own `README.md` documents its layout and commands.
 | [pre-commit](https://pre-commit.com/)                   | Both of the above, on every commit         |
 | [GitHub Actions](https://docs.github.com/actions)       | The same checks on every push and PR       |
 
+Alongside Ruff and Pyright, pre-commit runs a set of
+[file-hygiene hooks](https://github.com/pre-commit/pre-commit-hooks) —
+trailing whitespace, missing final newlines, mixed line endings, unresolved
+merge conflicts, malformed TOML and YAML, oversized blobs. CI runs those in a
+`hygiene` job that skips the Ruff and Pyright hooks, since Ruff has its own
+job with inline annotations the hook cannot produce, and the Pyright hook is
+`language: system`, so it would find no virtualenv on `PATH`.
+
 `testing-src` adds [pytest](https://docs.pytest.org/) and
 [coverage.py](https://coverage.readthedocs.io/); `packaged-src` adds
 [Hatchling](https://hatch.pypa.io/latest/config/build/) plus a PyPI release
@@ -90,6 +98,15 @@ Lower them together if you need to support more.
 [PEP 735](https://peps.python.org/pep-0735/) `[dependency-groups]`, which
 `pip install --group dev` understands natively (pip 25.1+). If you later adopt
 uv, Poetry or PDM, the same declaration keeps working.
+
+**One dependency group per CI job.** `lint`, `typecheck`, `test`, `build` and
+`hygiene` each hold only what that job runs, so the lint job does not wait on
+Pyright and pytest to download. `dev` is declared as the union of them all
+(`include-group`), so a local virtualenv still gets everything from a single
+`pip install --group dev` — the split is a CI optimisation, not extra
+bookkeeping for you. Only the groups a template can actually use exist in it:
+`basic-src` and `basic-flat` have no `test` group, and `build` is specific to
+`packaged-src`.
 
 **Ruff's rule set is an explicit list, not `select = ["ALL"]`.** Forty-six
 rule families are enabled by name, each with a comment saying what it is for.
@@ -158,8 +175,8 @@ working the moment you push the copied project to its own repository.
 pre-commit autoupdate                   # inside each template directory
 ```
 
-Ruff's pin in `.pre-commit-config.yaml` and its floor in `[dependency-groups]`
-should move together. The `shared-config` CI job fails if `.gitignore`,
+Ruff's pin in `.pre-commit-config.yaml` and its floor in the `lint` dependency
+group should move together. The `shared-config` CI job fails if `.gitignore`,
 `.pre-commit-config.yaml` or the `[tool.ruff]` block stop matching across
 templates, which is the mechanism that keeps four copies from becoming four
 dialects.

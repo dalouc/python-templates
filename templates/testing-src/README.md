@@ -9,14 +9,14 @@ publish the project to an index, start from `packaged-src` instead.
 
 ## What is included
 
-| Tool               | Role                                  | Configured in              |
-| ------------------ | ------------------------------------- | -------------------------- |
-| **Ruff**           | Linting **and** formatting            | `pyproject.toml`           |
-| **Pyright**        | Static type checking, strict          | `pyproject.toml`           |
-| **pytest**         | Test runner                           | `pyproject.toml`           |
-| **coverage.py**    | Branch coverage, 100% threshold       | `pyproject.toml`           |
-| **pre-commit**     | Runs Ruff and Pyright on every commit | `.pre-commit-config.yaml`  |
-| **GitHub Actions** | Lint, type-check and test on push/PR  | `.github/workflows/ci.yml` |
+| Tool               | Role                                       | Configured in              |
+| ------------------ | ------------------------------------------ | -------------------------- |
+| **Ruff**           | Linting **and** formatting                 | `pyproject.toml`           |
+| **Pyright**        | Static type checking, strict               | `pyproject.toml`           |
+| **pytest**         | Test runner                                | `pyproject.toml`           |
+| **coverage.py**    | Branch coverage, 100% threshold            | `pyproject.toml`           |
+| **pre-commit**     | Runs Ruff and Pyright on every commit      | `.pre-commit-config.yaml`  |
+| **GitHub Actions** | Lint, type-check, test, hygiene on push/PR | `.github/workflows/ci.yml` |
 
 ## Getting started
 
@@ -31,6 +31,23 @@ Pyright resolves your dependencies through the interpreter it finds on `PATH`,
 so keep the virtualenv activated while you work — otherwise it reports
 third-party imports as unresolved. (`venvPath`/`venv` are in `pyproject.toml`,
 commented out, if you would rather pin it to `.venv` explicitly.)
+
+## Dependency groups
+
+`pyproject.toml` declares one [PEP 735](https://peps.python.org/pep-0735/)
+dependency group per CI job, so each job installs only the tools it runs
+instead of the whole toolchain:
+
+| Group       | Contents             | CI job          |
+| ----------- | -------------------- | --------------- |
+| `lint`      | Ruff                 | Lint and format |
+| `test`      | pytest, coverage.py  | Tests           |
+| `typecheck` | Pyright, plus `test` | Type check      |
+| `hygiene`   | pre-commit           | File hygiene    |
+| `dev`       | all of the above     | —               |
+
+`dev` includes all of the others, so `python -m pip install --group dev` stays
+the one command you need locally.
 
 ## Layout
 
@@ -55,16 +72,16 @@ does the same when you want to run it by hand. `tests/` deliberately has no
 
 ## Everyday commands
 
-| Task                  | Command                                    |
-| --------------------- | ------------------------------------------ |
-| Lint                  | `ruff check .`                             |
-| Lint and autofix      | `ruff check --fix .`                       |
-| Format                | `ruff format .`                            |
-| Type-check            | `pyright`                                  |
-| Tests                 | `pytest`                                   |
-| Tests with coverage   | `coverage run -m pytest && coverage report`|
-| Coverage as HTML      | `coverage html` then open `htmlcov/index.html` |
-| Run every hook        | `pre-commit run --all-files`               |
+| Task                | Command                                        |
+| ------------------- | ---------------------------------------------- |
+| Lint                | `ruff check .`                                 |
+| Lint and autofix    | `ruff check --fix .`                           |
+| Format              | `ruff format .`                                |
+| Type-check          | `pyright`                                      |
+| Tests               | `pytest`                                       |
+| Tests with coverage | `coverage run -m pytest && coverage report`    |
+| Coverage as HTML    | `coverage html` then open `htmlcov/index.html` |
+| Run every hook      | `pre-commit run --all-files`                   |
 
 Coverage is wired to run coverage.py directly rather than through a pytest
 plugin: `coverage run -m pytest` measures the interpreter from the outside, so

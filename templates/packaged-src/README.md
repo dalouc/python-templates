@@ -10,16 +10,16 @@ publishing.
 
 ## What is included
 
-| Tool               | Role                                       | Configured in                   |
-| ------------------ | ------------------------------------------ | ------------------------------- |
-| **Ruff**           | Linting **and** formatting                 | `pyproject.toml`                |
-| **Pyright**        | Static type checking, strict               | `pyproject.toml`                |
-| **pytest**         | Test runner                                | `pyproject.toml`                |
-| **coverage.py**    | Branch coverage, 100% threshold            | `pyproject.toml`                |
-| **Hatchling**      | Build backend (sdist + wheel)              | `pyproject.toml`                |
-| **pre-commit**     | Runs Ruff and Pyright on every commit      | `.pre-commit-config.yaml`       |
-| **GitHub Actions** | Lint, type-check, test and build           | `.github/workflows/ci.yml`      |
-| **GitHub Actions** | Publish to PyPI on a `v*` tag              | `.github/workflows/release.yml` |
+| Tool               | Role                                   | Configured in                   |
+| ------------------ | -------------------------------------- | ------------------------------- |
+| **Ruff**           | Linting **and** formatting             | `pyproject.toml`                |
+| **Pyright**        | Static type checking, strict           | `pyproject.toml`                |
+| **pytest**         | Test runner                            | `pyproject.toml`                |
+| **coverage.py**    | Branch coverage, 100% threshold        | `pyproject.toml`                |
+| **Hatchling**      | Build backend (sdist + wheel)          | `pyproject.toml`                |
+| **pre-commit**     | Runs Ruff and Pyright on every commit  | `.pre-commit-config.yaml`       |
+| **GitHub Actions** | Lint, type-check, test, build, hygiene | `.github/workflows/ci.yml`      |
+| **GitHub Actions** | Publish to PyPI on a `v*` tag          | `.github/workflows/release.yml` |
 
 ## Getting started
 
@@ -37,6 +37,25 @@ commented out, if you would rather pin it to `.venv` explicitly.)
 
 The editable install is what makes `import my_package` and the `my-package`
 console script work anywhere in the virtualenv, with no `PYTHONPATH` juggling.
+
+## Dependency groups
+
+`pyproject.toml` declares one [PEP 735](https://peps.python.org/pep-0735/)
+dependency group per CI job, so each job installs only the tools it runs
+instead of the whole toolchain:
+
+| Group       | Contents             | CI job             |
+| ----------- | -------------------- | ------------------ |
+| `lint`      | Ruff                 | Lint and format    |
+| `test`      | pytest, coverage.py  | Tests              |
+| `typecheck` | Pyright, plus `test` | Type check         |
+| `build`     | build, twine         | Build distribution |
+| `hygiene`   | pre-commit           | File hygiene       |
+| `dev`       | all of the above     | —                  |
+
+`dev` includes all of the others, so
+`python -m pip install --editable . --group dev` stays the one command you
+need locally.
 
 ## Layout
 
@@ -61,15 +80,16 @@ console script work anywhere in the virtualenv, with no `PYTHONPATH` juggling.
 
 ## Everyday commands
 
-| Task                  | Command                                     |
-| --------------------- | ------------------------------------------- |
-| Lint                  | `ruff check .`                              |
-| Format                | `ruff format .`                             |
-| Type-check            | `pyright`                                   |
-| Tests with coverage   | `coverage run -m pytest && coverage report` |
-| Build sdist and wheel | `python -m build`                           |
-| Check the metadata    | `python -m twine check --strict dist/*`     |
-| Run the console script| `my-package`                                |
+| Task                   | Command                                     |
+| ---------------------- | ------------------------------------------- |
+| Lint                   | `ruff check .`                              |
+| Format                 | `ruff format .`                             |
+| Type-check             | `pyright`                                   |
+| Tests with coverage    | `coverage run -m pytest && coverage report` |
+| Build sdist and wheel  | `python -m build`                           |
+| Check the metadata     | `python -m twine check --strict dist/*`     |
+| Run the console script | `my-package`                                |
+| Run every hook         | `pre-commit run --all-files`                |
 
 ## Before the first release
 
