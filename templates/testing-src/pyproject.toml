@@ -129,9 +129,7 @@ docstring-code-format = true
 # escape hatches, every symbol has a known type.                               #
 # --------------------------------------------------------------------------- #
 [tool.pyright]
-include = ["src", "tests"]
-# The package is not installed, so point Pyright at the source root.
-extraPaths = ["src"]
+include = ["my_package"]
 pythonVersion = "3.14"
 pythonPlatform = "All"
 typeCheckingMode = "strict"
@@ -148,19 +146,15 @@ reportPropertyTypeMismatch = "error"
 reportUninitializedInstanceVariable = "error"
 reportUnnecessaryTypeIgnoreComment = "error"
 reportUnreachable = "error"
+reportUnusedCallResult = "error"
+reportMissingSuperCall = "error"
+reportCallInDefaultInitializer = "error"
 
 # --- No silent escape hatches ---------------------------------------------- #
 # `# type: ignore` is disabled entirely: suppressions must name the rule they
 # suppress, i.e. `# pyright: ignore[reportUnknownMemberType]`. Combined with
 # reportUnnecessaryTypeIgnoreComment above, stale suppressions become errors.
 enableTypeIgnoreComments = false
-
-# Left off on purpose, and the reason each one is not worth it:
-#   reportUnusedCallResult  - every ignored return value becomes an error.
-#   reportMissingSuperCall  - fires on plain classes that derive from object,
-#                             where `super().__init__()` is pure boilerplate.
-#   reportCallInDefaultInitializer - already covered by Ruff's B008.
-# `typeCheckingMode = "all"` turns all three on if you disagree.
 
 # --------------------------------------------------------------------------- #
 # pytest                                                                       #
