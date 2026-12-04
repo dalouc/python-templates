@@ -3,6 +3,10 @@
 Ready-to-use starting points for Python projects. Every template is a complete,
 working project: copy one out, rename the package, and start writing code.
 
+> Prefer [uv](https://docs.astral.sh/uv/)? The same templates, with lockfiles
+> and `uv publish`, live in
+> [python-templates-uv](https://github.com/dalouc/python-templates-uv).
+
 All four are verified in CI — linted, formatted, type-checked, hygiene-checked,
 tested and (where relevant) built.
 
