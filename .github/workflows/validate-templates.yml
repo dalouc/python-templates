@@ -46,7 +46,7 @@ jobs:
           cache-dependency-path: templates/${{ matrix.template }}/pyproject.toml
       # Hook environments are slow to build and change only when the config
       # does, so key the cache on that file.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/pre-commit
           key: pre-commit-3.14-${{ hashFiles(format('templates/{0}/.pre-commit-config.yaml', matrix.template)) }}
@@ -107,7 +107,7 @@ jobs:
           python-version: "3.14"
           cache: pip
           cache-dependency-path: templates/${{ matrix.template }}/pyproject.toml
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/pre-commit
           key: pre-commit-3.14-${{ hashFiles(format('templates/{0}/.pre-commit-config.yaml', matrix.template)) }}
