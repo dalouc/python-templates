@@ -1,0 +1,51 @@
+# Keeps this repository's own workflow and every template's dependencies
+# current, so each new project starts from up-to-date versions.
+version: 2
+
+multi-ecosystem-groups:
+  # Python packages and pre-commit hooks arrive in a single weekly PR, because
+  # Ruff is pinned in both places (the `lint` group and the hook's `rev`) and
+  # the shared-config CI job fails if the two disagree.
+  python-tooling:
+    schedule:
+      interval: "weekly"
+
+updates:
+  # [dependency-groups] and [build-system] in each template's pyproject.toml.
+  - package-ecosystem: "pip"
+    directories:
+      - "/templates/basic-src"
+      - "/templates/basic-flat"
+      - "/templates/testing-src"
+      - "/templates/packaged-src"
+    patterns: ["*"]
+    multi-ecosystem-group: "python-tooling"
+    # Raise lower bounds, not only exact pins. Otherwise a floor such as
+    # `pytest>=9.1` is never touched, since every new release satisfies it.
+    versioning-strategy: "increase"
+
+  # Hook revisions in each template's .pre-commit-config.yaml.
+  - package-ecosystem: "pre-commit"
+    directories:
+      - "/templates/basic-src"
+      - "/templates/basic-flat"
+      - "/templates/testing-src"
+      - "/templates/packaged-src"
+    patterns: ["*"]
+    multi-ecosystem-group: "python-tooling"
+
+  # Actions used by this repository's workflow and by each template's.
+  # For any directory other than "/", Dependabot reads workflow files from
+  # that directory itself, hence the explicit .github/workflows paths.
+  - package-ecosystem: "github-actions"
+    directories:
+      - "/"
+      - "/templates/basic-src/.github/workflows"
+      - "/templates/basic-flat/.github/workflows"
+      - "/templates/testing-src/.github/workflows"
+      - "/templates/packaged-src/.github/workflows"
+    schedule:
+      interval: "weekly"
+    groups:
+      github-actions:
+        patterns: ["*"]

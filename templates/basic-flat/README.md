@@ -80,11 +80,18 @@ broken. Prefer `src/` for anything you intend to distribute.
 | Run every hook   | `pre-commit run --all-files` |
 | Update hook pins | `pre-commit autoupdate`      |
 
+Ruff is pinned twice: as the hook's `rev` and in the `lint` dependency
+group. After `pre-commit autoupdate`, set the `lint` group to the same
+version, so the hook and CI never disagree about formatting.
+
 ## Renaming the package
 
 Do this first, before creating the virtualenv:
 
 ```bash
 git mv my_package your_package
-grep -rl my_package . | xargs sed -i 's/my_package/your_package/g'
+git grep -l my_package | xargs sed -i 's/my_package/your_package/g'
 ```
+
+`git grep` only touches files git tracks, so `.git/` itself and any
+virtualenv are left alone.

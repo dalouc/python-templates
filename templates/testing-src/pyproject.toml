@@ -7,7 +7,10 @@
 # instead of the whole toolchain. `dev` is the union of them all: that is the
 # one you want in a local virtualenv.
 [dependency-groups]
-lint = ["ruff>=0.16.7"]
+# Pinned exactly, to the same version as the ruff-pre-commit `rev` in
+# .pre-commit-config.yaml, so the hook and CI lint and format identically.
+# Move the two together.
+lint = ["ruff==0.16.7"]
 test = [
     "coverage>=7.16",
     "pytest>=9.1",
@@ -129,7 +132,9 @@ docstring-code-format = true
 # escape hatches, every symbol has a known type.                               #
 # --------------------------------------------------------------------------- #
 [tool.pyright]
-include = ["my_package"]
+include = ["src", "tests"]
+# The package is not installed, so point Pyright at the source root.
+extraPaths = ["src"]
 pythonVersion = "3.14"
 pythonPlatform = "All"
 typeCheckingMode = "strict"
@@ -146,15 +151,19 @@ reportPropertyTypeMismatch = "error"
 reportUninitializedInstanceVariable = "error"
 reportUnnecessaryTypeIgnoreComment = "error"
 reportUnreachable = "error"
-reportUnusedCallResult = "error"
-reportMissingSuperCall = "error"
-reportCallInDefaultInitializer = "error"
 
 # --- No silent escape hatches ---------------------------------------------- #
 # `# type: ignore` is disabled entirely: suppressions must name the rule they
 # suppress, i.e. `# pyright: ignore[reportUnknownMemberType]`. Combined with
 # reportUnnecessaryTypeIgnoreComment above, stale suppressions become errors.
 enableTypeIgnoreComments = false
+
+# Left off on purpose, and the reason each one is not worth it:
+#   reportUnusedCallResult  - every ignored return value becomes an error.
+#   reportMissingSuperCall  - fires on plain classes that derive from object,
+#                             where `super().__init__()` is pure boilerplate.
+#   reportCallInDefaultInitializer - already covered by Ruff's B008.
+# `typeCheckingMode = "all"` turns all three on if you disagree.
 
 # --------------------------------------------------------------------------- #
 # pytest                                                                       #

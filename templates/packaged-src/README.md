@@ -116,6 +116,9 @@ Do this first, before creating the virtualenv:
 
 ```bash
 git mv src/my_package src/your_package
-grep -rl my_package . | xargs sed -i 's/my_package/your_package/g'
-grep -rl my-package . | xargs sed -i 's/my-package/your-package/g'
+git grep -l my_package | xargs sed -i 's/my_package/your_package/g'
+git grep -l my-package | xargs sed -i 's/my-package/your-package/g'
 ```
+
+`git grep` only touches files git tracks, so `.git/` itself and any
+virtualenv are left alone.

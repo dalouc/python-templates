@@ -7,7 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.1.0] - 1970-01-01
+<!-- When you release, rename this heading to `## [0.1.0] - YYYY-MM-DD` and
+     start a new, empty `## [Unreleased]` section above it. -->
 
 ### Added
 
